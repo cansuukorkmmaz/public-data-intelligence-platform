@@ -11,4 +11,8 @@ updates:
     schedule: {interval: weekly}
   - package-ecosystem: docker
     directory: /
-    schedule: {interval: weekly}
+    schedule: { interval: weekly }
+    ignore:
+      # Python version is pinned to 3.12 in pyproject.toml; only accept patch updates.
+      - dependency-name: python
+        update-types: [ "version-update:semver-major", "version-update:semver-minor" ]
