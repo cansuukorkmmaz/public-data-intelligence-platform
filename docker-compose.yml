@@ -32,11 +32,6 @@ services:
     ports:
       - "127.0.0.1:${PDIP_DB_EXPOSE_PORT:-5432}:5432"
     healthcheck:
-      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')" ]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-    healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
@@ -93,6 +88,11 @@ services:
       PDIP_API_URL: http://api:8000
     ports:
       - "127.0.0.1:8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
     depends_on:
       api:
         condition: service_healthy
