@@ -1,0 +1,14 @@
+# Connection settings come from the same PDIP_* environment variables as the Python code.
+# No credentials are stored in this file.
+pdip:
+  target: "{{ env_var('PDIP_DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PDIP_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('PDIP_DB_PORT', '5432') | as_number }}"
+      dbname: "{{ env_var('PDIP_DB_NAME', 'pdip') }}"
+      user: "{{ env_var('PDIP_DB_USER', 'pdip') }}"
+      password: "{{ env_var('PDIP_DB_PASSWORD') }}"
+      schema: analytics
+      threads: 4

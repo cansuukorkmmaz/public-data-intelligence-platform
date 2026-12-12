@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Landing zone written by the Python ingestion layer (one row per natural key, payload as received).
+    schema: raw
+    loaded_at_field: last_changed_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: earthquakes
+        description: USGS GeoJSON features, keyed by USGS event id.
+        columns:
+          - name: record_key
+            data_tests: [unique, not_null]
+      - name: weather_daily
+        description: Open-Meteo daily aggregates, keyed by "<city>|<date>".
+        columns:
+          - name: record_key
+            data_tests: [unique, not_null]
+      - name: fx_rates
+        description: ECB reference rates via Frankfurter, keyed by "<date>|<base>|<quote>".
+        freshness:
+          # The ECB does not publish on weekends and TARGET holidays.
+          warn_after: {count: 4, period: day}
+          error_after: {count: 10, period: day}
+        columns:
+          - name: record_key
+            data_tests: [unique, not_null]

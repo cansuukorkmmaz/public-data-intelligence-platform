@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: dim_city
+    description: Reference cities with province plate code and geographic region.
+    columns:
+      - name: city_slug
+        description: Primary key.
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    description: Calendar dimension from the earliest data point to 30 days ahead.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: fct_earthquakes
+    description: >
+      One row per earthquake inside the configured bounding box (USGS). Built
+      incrementally: only events revised since the previous build are reprocessed.
+    columns:
+      - name: event_id
+        description: USGS event id (primary key).
+        data_tests: [unique, not_null]
+      - name: occurred_at
+        description: Origin time (UTC).
+        data_tests: [not_null]
+      - name: occurred_date
+        description: Origin date in Türkiye local time (Europe/Istanbul).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: magnitude_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [unknown, minor, light, moderate, strong, major, great]
+      - name: depth_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [shallow, intermediate, deep]
+      - name: nearest_city_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city_slug
+      - name: distance_to_city_km
+        description: Great-circle distance to the nearest reference city.
+
+  - name: fct_weather_daily
+    description: Completed days of weather per city (today's partial values are never loaded).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [city_slug, weather_date]
+    columns:
+      - name: city_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city_slug
+      - name: temperature_range_c
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+
+  - name: fct_fx_daily
+    description: >
+      TRY price per unit of EUR, USD, GBP, CHF and JPY on each ECB business day, with
+      one-day change and 7/30 business-day moving averages.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [rate_date, currency_code]
+    columns:
+      - name: currency_code
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [EUR, USD, GBP, CHF, JPY]
+      - name: try_per_unit
+        data_tests: [not_null]
+
+  - name: agg_earthquakes_daily
+    description: Daily earthquake counts and maxima per region.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [occurred_date, region]
+    columns:
+      - name: earthquake_count
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 1}
+
+  - name: mart_city_daily_overview
+    description: >
+      City x day table joining weather, earthquakes within `city_quake_radius_km` and
+      the latest available USD/TRY rate (as-of join, so weekends carry Friday's rate).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [city_slug, date_day]
+    columns:
+      - name: earthquakes_within_radius
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 0}

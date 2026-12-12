@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: stg_usgs__earthquakes
+    description: Typed, flattened USGS events. One row per USGS event id (all event types).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: occurred_at
+        data_tests:
+          - not_null
+          - not_in_future
+      - name: magnitude
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: -2, max_value: 10}
+      - name: latitude
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: -90, max_value: 90}
+      - name: longitude
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: -180, max_value: 180}
+
+  - name: stg_open_meteo__weather_daily
+    description: Typed daily weather per city.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [city_slug, weather_date]
+    columns:
+      - name: weather_day_id
+        data_tests: [unique, not_null]
+      - name: city_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cities')
+                field: city_slug
+      - name: weather_date
+        data_tests: [not_null, not_in_future]
+      - name: precipitation_mm
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+
+  - name: stg_frankfurter__fx_rates
+    description: ECB reference rates as published (base EUR).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [rate_date, base_currency, quote_currency]
+    columns:
+      - name: fx_rate_id
+        data_tests: [unique, not_null]
+      - name: rate
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 0.00000001}

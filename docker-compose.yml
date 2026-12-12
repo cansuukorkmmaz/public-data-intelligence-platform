@@ -1,0 +1,96 @@
+# Local deployment of the whole platform.
+#   make up        -> build and start everything
+#   make down      -> stop (data is kept in the pgdata volume)
+#
+# Every published port is bound to 127.0.0.1 so nothing is exposed to the network.
+
+x-app: &app
+  image: pdip:local
+  build:
+    context: .
+  env_file: .env
+  environment:
+    PDIP_DB_HOST: postgres
+    PDIP_DB_PORT: "5432"
+    DAGSTER_DB_NAME: ${DAGSTER_DB_NAME:-dagster}
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PDIP_DB_USER:?set PDIP_DB_USER in .env}
+      POSTGRES_PASSWORD: ${PDIP_DB_PASSWORD:?set PDIP_DB_PASSWORD in .env}
+      POSTGRES_DB: ${PDIP_DB_NAME:-pdip}
+      DAGSTER_DB_NAME: ${DAGSTER_DB_NAME:-dagster}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${PDIP_DB_EXPOSE_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["pdip", "migrate"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dagster-webserver:
+    <<: *app
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "/opt/dagster/workspace.yaml"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  dagster-daemon:
+    <<: *app
+    command: ["dagster-daemon", "run", "-w", "/opt/dagster/workspace.yaml"]
+
+  api:
+    <<: *app
+    command: ["uvicorn", "pdip.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  dashboard:
+    <<: *app
+    command:
+      - streamlit
+      - run
+      - dashboard/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+    environment:
+      PDIP_DB_HOST: postgres
+      PDIP_DB_PORT: "5432"
+      PDIP_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

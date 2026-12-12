@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: cities
+    description: >
+      Reference cities used for weather ingestion and for attributing earthquakes to a
+      location. Kept in sync with `pdip.reference.CITIES` by a unit test.
+    columns:
+      - name: city_slug
+        description: ASCII identifier used in APIs and record keys.
+        data_tests: [unique, not_null]
+      - name: plate_code
+        description: Turkish province licence-plate code.
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Marmara", "Ege", "Akdeniz", "İç Anadolu", "Karadeniz", "Doğu Anadolu", "Güneydoğu Anadolu"]

@@ -1,0 +1,4 @@
+# Normalise line endings so shell scripts and SQL work in Linux containers on any OS.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

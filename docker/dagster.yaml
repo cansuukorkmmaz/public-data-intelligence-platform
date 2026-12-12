@@ -1,0 +1,30 @@
+# Dagster instance configuration (copied to $DAGSTER_HOME inside the image).
+# Run, event-log and schedule storage live in a dedicated "dagster" database.
+storage:
+  postgres:
+    postgres_db:
+      hostname: {env: PDIP_DB_HOST}
+      port: {env: PDIP_DB_PORT}
+      username: {env: PDIP_DB_USER}
+      password: {env: PDIP_DB_PASSWORD}
+      db_name: {env: DAGSTER_DB_NAME}
+
+concurrency:
+  runs:
+    max_concurrent_runs: 4
+    # Every job is tagged pdip/warehouse-writer=true: only one may write at a time,
+    # so overlapping schedules never run two dbt builds against the same tables.
+    tag_concurrency_limits:
+      - key: pdip/warehouse-writer
+        limit: 1
+
+run_monitoring:
+  enabled: true
+  max_runtime_seconds: 3600
+
+retention:
+  schedule:
+    purge_after_days: 30
+
+telemetry:
+  enabled: false

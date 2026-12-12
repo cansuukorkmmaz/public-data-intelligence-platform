@@ -1,0 +1,21 @@
+city_slug,city_name,plate_code,region,latitude,longitude
+istanbul,İstanbul,34,Marmara,41.0082,28.9784
+ankara,Ankara,06,İç Anadolu,39.9334,32.8597
+izmir,İzmir,35,Ege,38.4237,27.1428
+bursa,Bursa,16,Marmara,40.1885,29.0610
+kocaeli,Kocaeli,41,Marmara,40.7654,29.9408
+antalya,Antalya,07,Akdeniz,36.8969,30.7133
+adana,Adana,01,Akdeniz,37.0000,35.3213
+konya,Konya,42,İç Anadolu,37.8746,32.4932
+denizli,Denizli,20,Ege,37.7765,29.0864
+duzce,Düzce,81,Karadeniz,40.8438,31.1565
+samsun,Samsun,55,Karadeniz,41.2867,36.3300
+trabzon,Trabzon,61,Karadeniz,41.0027,39.7168
+gaziantep,Gaziantep,27,Güneydoğu Anadolu,37.0662,37.3833
+kahramanmaras,Kahramanmaraş,46,Akdeniz,37.5858,36.9371
+hatay,Hatay,31,Akdeniz,36.2021,36.1600
+malatya,Malatya,44,Doğu Anadolu,38.3552,38.3095
+elazig,Elazığ,23,Doğu Anadolu,38.6810,39.2264
+diyarbakir,Diyarbakır,21,Güneydoğu Anadolu,37.9144,40.2306
+erzurum,Erzurum,25,Doğu Anadolu,39.9043,41.2679
+van,Van,65,Doğu Anadolu,38.5012,43.3730

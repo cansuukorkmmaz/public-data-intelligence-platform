@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: int_earthquakes__nearest_city
+    description: Nearest reference city (haversine distance) for every USGS event.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: distance_to_city_km
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 0}
+
+  - name: int_fx__try_cross_rates
+    description: TRY price of one unit of each currency, derived from EUR-based rates.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [rate_date, currency_code]
+    columns:
+      - name: try_per_unit
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100000}

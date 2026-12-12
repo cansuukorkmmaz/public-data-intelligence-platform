@@ -1,0 +1,45 @@
+name: pdip
+version: "0.1.0"
+config-version: 2
+profile: pdip
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Earthquakes within this distance of a city are attributed to it in city marts.
+  city_quake_radius_km: 100
+
+models:
+  pdip:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  pdip:
+    +schema: seeds
+    cities:
+      +column_types:
+        city_slug: text
+        city_name: text
+        plate_code: char(2)
+        region: text
+        latitude: numeric(8,4)
+        longitude: numeric(8,4)
