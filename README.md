@@ -1,7 +1,7 @@
 # Public Data Intelligence Platform
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/public-data-intelligence-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/public-data-intelligence-platform/actions/workflows/ci.yml)
-[![Live data smoke test](https://github.com/YOUR_GITHUB_USERNAME/public-data-intelligence-platform/actions/workflows/live-smoke.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/public-data-intelligence-platform/actions/workflows/live-smoke.yml)
+[![CI](https://github.com/cansuukorkmmaz/public-data-intelligence-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/cansuukorkmmaz/public-data-intelligence-platform/actions/workflows/ci.yml)
+[![Live data smoke test](https://github.com/cansuukorkmmaz/public-data-intelligence-platform/actions/workflows/live-smoke.yml/badge.svg)](https://github.com/cansuukorkmmaz/public-data-intelligence-platform/actions/workflows/live-smoke.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -85,7 +85,7 @@ More detail: [docs/architecture.md](docs/architecture.md) and the
 Requirements: Docker (with Compose v2) and `make`.
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/public-data-intelligence-platform.git
+git clone https://github.com/cansuukorkmmaz/public-data-intelligence-platform.git
 cd public-data-intelligence-platform
 
 make up             # creates .env with a random DB password, builds and starts everything
