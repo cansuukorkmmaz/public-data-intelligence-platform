@@ -6,14 +6,17 @@ import respx
 from pydantic import ValidationError
 
 from pdip.config import Settings
-from pdip.sources.base import HttpClient
+from pdip.sources.base import MAX_RETRY_AFTER_SECONDS, HttpClient
 
 URL = "https://example.test/data"
 
 
 @pytest.fixture(autouse=True)
-def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("time.sleep", lambda _s: None)
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record retry delays instead of actually sleeping."""
+    recorded: list[float] = []
+    monkeypatch.setattr("time.sleep", recorded.append)
+    return recorded
 
 
 @respx.mock
@@ -28,6 +31,20 @@ def test_retries_transient_errors_then_succeeds(settings: Settings) -> None:
     with HttpClient(settings) as http:
         assert http.get_json(URL) == {"ok": True}
     assert route.call_count == 3
+
+
+@respx.mock
+def test_honours_retry_after_header(settings: Settings, sleeps: list[float]) -> None:
+    respx.get(URL).mock(
+        side_effect=[
+            httpx.Response(429, headers={"Retry-After": "7"}),
+            httpx.Response(503, headers={"Retry-After": "9999"}),
+            httpx.Response(200, json={"ok": True}),
+        ]
+    )
+    with HttpClient(settings) as http:
+        assert http.get_json(URL) == {"ok": True}
+    assert sleeps == [7.0, MAX_RETRY_AFTER_SECONDS]
 
 
 @respx.mock

@@ -24,6 +24,26 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 300
       - name: Ingest all sources from the live APIs
         run: docker compose exec -T api pdip ingest all
+      - name: Write ingestion report to the job summary
+        if: always()
+        run: |
+          curl --silent --fail http://localhost:8000/v1/pipeline/runs > runs.json || echo "[]" > runs.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          runs = json.load(open("runs.json"))
+          print("## Live ingestion report\n")
+          if not runs:
+              print("No pipeline runs were recorded.")
+          else:
+              print("| Source | Status | Fetched | Inserted | Updated | Quarantined | Error |")
+              print("|---|---|---|---|---|---|---|")
+              for r in runs:
+                  error = (r["error_message"] or "").replace("|", "/").replace("\n", " ")[:300]
+                  icon = "✅" if r["status"] == "success" else "❌"
+                  print(f"| {r['source']} | {icon} {r['status']} | {r['records_fetched']} | "
+                        f"{r['records_inserted']} | {r['records_updated']} | "
+                        f"{r['records_quarantined']} | {error} |")
+          PY
       - name: Build and test the warehouse
         run: docker compose exec -T api dbt build --project-dir dbt --profiles-dir dbt
       - name: Query the API

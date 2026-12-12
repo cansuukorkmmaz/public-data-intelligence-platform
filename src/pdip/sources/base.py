@@ -23,6 +23,7 @@ from typing import Any, ClassVar, cast
 import httpx
 from pydantic import BaseModel
 from tenacity import (
+    RetryCallState,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -34,6 +35,9 @@ from pdip.config import Settings
 RawRecord = dict[str, Any]
 
 _RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
+#: Upper bound for a server-requested ``Retry-After`` delay, in seconds.
+MAX_RETRY_AFTER_SECONDS = 120.0
+_backoff = wait_exponential_jitter(multiplier=2, max=60)
 
 
 @dataclass(frozen=True)
@@ -56,8 +60,32 @@ def _is_retryable(exc: BaseException) -> bool:
     return isinstance(exc, httpx.TransportError)
 
 
+def _retry_after_seconds(exc: BaseException | None) -> float | None:
+    """Delay requested by the server through a numeric ``Retry-After`` header, if any."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return None
+    value = exc.response.headers.get("Retry-After", "").strip()
+    try:
+        seconds = float(value)
+    except ValueError:
+        return None
+    return min(max(seconds, 0.0), MAX_RETRY_AFTER_SECONDS)
+
+
+def _wait(retry_state: RetryCallState) -> float:
+    """Honour ``Retry-After`` (rate limits), otherwise exponential backoff with jitter."""
+    outcome = retry_state.outcome
+    requested = _retry_after_seconds(outcome.exception() if outcome else None)
+    return requested if requested is not None else _backoff(retry_state)
+
+
 class HttpClient:
-    """Thin wrapper around :class:`httpx.Client` adding retries with jittered backoff."""
+    """Thin wrapper around :class:`httpx.Client` adding retries.
+
+    Transient failures (network errors, 408/425/429/5xx) are retried. When the server sends
+    ``Retry-After`` (typical for rate limits) that delay is used; otherwise the delay grows
+    exponentially with jitter.
+    """
 
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
         self._client = client or httpx.Client(
@@ -68,7 +96,7 @@ class HttpClient:
         self._get_json = retry(
             retry=retry_if_exception(_is_retryable),
             stop=stop_after_attempt(settings.http_max_attempts),
-            wait=wait_exponential_jitter(initial=1, max=30),
+            wait=_wait,
             reraise=True,
         )(self._get_json_once)
 
