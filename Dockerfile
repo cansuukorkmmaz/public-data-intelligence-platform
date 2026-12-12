@@ -3,7 +3,7 @@
 # docker-compose.yml selects the process with `command`.
 
 # ---------------------------------------------------------------------------- builder
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.15-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
 
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
 # ---------------------------------------------------------------------------- runtime
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 LABEL org.opencontainers.image.title="public-data-intelligence-platform" \
       org.opencontainers.image.description="Open data ingestion, ELT, orchestration and serving" \
