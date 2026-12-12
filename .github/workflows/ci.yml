@@ -70,10 +70,11 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Check services
         run: |
-          curl --fail --silent http://localhost:8000/health
-          curl --fail --silent http://localhost:8000/v1/pipeline/sources
-          curl --fail --silent http://localhost:3000/server_info
-          curl --fail --silent http://localhost:8501/_stcore/health
+          check() { curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$1"; echo; }
+          check http://localhost:8000/health
+          check http://localhost:8000/v1/pipeline/sources
+          check http://localhost:3000/server_info
+          check http://localhost:8501/_stcore/health
           docker compose exec -T api pdip sources
       - name: Show logs on failure
         if: failure()
